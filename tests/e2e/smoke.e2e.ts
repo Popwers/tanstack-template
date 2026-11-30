@@ -1,6 +1,6 @@
-import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+import { test } from './fixtures';
 import { E2E_BASE_URL } from './isolation';
 import { AUTH_WORK_MS, outboxLink, uniqueId } from './support';
 

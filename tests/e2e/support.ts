@@ -7,7 +7,7 @@ import { expect } from 'e2e';
 /** `STORAGE_DIR/_outbox` of the server under test (`e2e.config.ts`). */
 const OUTBOX_DIR = fileURLToPath(new URL('../../storage/e2e/_outbox', import.meta.url));
 
-/** Time a submit may take on a loaded host: Turnstile script, its check, then password hashing. */
+/** Time a submit may take on a loaded host: the captcha check, then password hashing. */
 export const AUTH_WORK_MS = 20_000;
 
 /** @returns A unique suffix for test data. */
