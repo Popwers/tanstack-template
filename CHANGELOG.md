@@ -1,3 +1,10 @@
+## [1.3.6](https://github.com/Popwers/tanstack-template/compare/v1.3.5...v1.3.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **e2e:** kill the servers before removing the database on teardown ([#15](https://github.com/Popwers/tanstack-template/issues/15)) ([cb20797](https://github.com/Popwers/tanstack-template/commit/cb20797f9be3c4c43974487f3281696bc1f9dd51))
+
 ## [1.3.5](https://github.com/Popwers/tanstack-template/compare/v1.3.4...v1.3.5) (2026-11-27)
 
 
