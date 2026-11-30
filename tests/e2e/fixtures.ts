@@ -40,10 +40,14 @@ const TURNSTILE_STUB = `(() => {
  * `TURNSTILE_STUB`). Browser specs import `test` from here, not from `@e2e-dev/web`.
  */
 export const test = base.extend({
-	app: async ({ app, browser }, use) => {
+	browser: async ({ browser }, use) => {
 		await browser.route(TURNSTILE_SCRIPT, (route) =>
 			route.fulfill({ contentType: 'text/javascript', body: TURNSTILE_STUB }),
 		);
+		await use(browser);
+	},
+	// Pull `browser` in for tests that destructure `{ app, screen }` without `{ browser }`.
+	app: async ({ app, browser: _browser }, use) => {
 		await use(app);
 	},
 });

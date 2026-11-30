@@ -27,16 +27,26 @@ export function turnstileKeys(): TurnstileKeys {
 	throw new Error('TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY must both be set (required in production).');
 }
 
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost']);
+
 /**
  * Siteverify endpoint the captcha plugin calls: Cloudflare's own, unless the e2e suite points it at its
  * local stand-in, so no test calls Cloudflare.
  * @returns The override URL, or `undefined` for Cloudflare's endpoint.
- * @throws Error when production sets `TURNSTILE_SITEVERIFY_URL`: tokens would be checked by another host.
+ * @throws Error when `TURNSTILE_SITEVERIFY_URL` is set outside `NODE_ENV=test` or targets a non-loopback HTTP host.
  */
 export function turnstileSiteVerifyUrl(): string | undefined {
-	const url = env().TURNSTILE_SITEVERIFY_URL;
-	if (url !== undefined && isProduction()) {
-		throw new Error('TURNSTILE_SITEVERIFY_URL is an e2e seam: never set it in production.');
+	const { NODE_ENV, TURNSTILE_SITEVERIFY_URL: url } = env();
+	if (url === undefined) return undefined;
+	if (NODE_ENV !== 'test') {
+		throw new Error('TURNSTILE_SITEVERIFY_URL is a test-only seam: allowed only when NODE_ENV=test.');
+	}
+	if (!URL.canParse(url)) {
+		throw new Error('TURNSTILE_SITEVERIFY_URL must be a valid loopback http:// URL.');
+	}
+	const parsed = new URL(url);
+	if (parsed.protocol !== 'http:' || !LOOPBACK_HOSTS.has(parsed.hostname)) {
+		throw new Error('TURNSTILE_SITEVERIFY_URL must target http://127.0.0.1 or http://localhost.');
 	}
 	return url;
 }
