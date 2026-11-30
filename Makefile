@@ -52,10 +52,10 @@ test: ## Vitest suite
 e2e: ## e2e golden paths (builds, throwaway Postgres on :5439, app on :3011)
 	@vp run test:e2e
 
-verify: ## Full gate: check + tests + build (the pre-push hook runs it)
+verify: ## Full gate: check + tests + build (the pre-push hook runs it; BUILD=0 skips the build when e2e builds anyway)
 	@vp check
 	@vp test run
-	@vp run build
+	@if [ "$(BUILD)" != 0 ]; then vp run build; fi
 
 up: ## Start Postgres + Mailpit
 	@docker compose up -d --wait

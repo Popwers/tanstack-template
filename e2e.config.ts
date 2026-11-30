@@ -19,10 +19,7 @@ import {
 export default {
 	targets: [
 		{
-			engine: web({
-				locale: 'fr-FR',
-				initScripts: [{ path: 'tests/e2e/page-errors.js' }],
-			}),
+			engine: web({ locale: 'fr-FR' }),
 			app: {
 				url: E2E_BASE_URL,
 				readyUrl: `${E2E_BASE_URL}/api/health`,
@@ -56,6 +53,12 @@ export default {
 		},
 	],
 	tests: 'tests/e2e/**/*.e2e.ts',
+	/**
+	 * Each worker drives its own Chromium against the one app and database. The runner defaults to half
+	 * the cores, more browsers than a handful of spec files can use; three keep the longest file on the
+	 * critical path and leave the cores to the app and Postgres. Raise it with the number of spec files.
+	 */
+	workers: 3,
 	retries: 0,
 	trace: 'retain-on-failure',
 	// SuperGrok: sign in once with `bunx e2e login spacexai`. Tag agent tests `agent` (the pre-push gate excludes them).

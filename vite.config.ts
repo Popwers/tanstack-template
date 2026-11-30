@@ -333,6 +333,9 @@ export default defineConfig({
 		restoreMocks: true,
 		// One worker serves several files; tests/support/setup.ts resets what a file leaves behind.
 		isolate: false,
+		// The files are small and fast, so a worker's start-up costs more than its tests: four workers
+		// finish the suite in about the time of nine and leave the cores to the next gate step.
+		maxWorkers: 4,
 		setupFiles: ['tests/support/setup.ts'],
 	},
 });

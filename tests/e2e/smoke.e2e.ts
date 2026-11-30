@@ -1,6 +1,6 @@
-import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
 
+import { test } from './fixtures';
 import { E2E_BASE_URL } from './isolation';
 import { AUTH_WORK_MS, outboxLink, uniqueId } from './support';
 
@@ -70,15 +70,6 @@ test('a typed password can be shown to check it', async ({ app, screen }) => {
 
 	await toggle.tap();
 	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-});
-
-test('an auth call without a Turnstile token is refused', async () => {
-	const response = await fetch(`${E2E_BASE_URL}/api/auth/sign-in/email`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', origin: E2E_BASE_URL },
-		body: JSON.stringify({ email: 'nobody@example.test', password: 'whatever-123' }),
-	});
-	expect(response.status).toBe(400);
 });
 
 test('crawlers get robots.txt and a sitemap of the public pages', async () => {

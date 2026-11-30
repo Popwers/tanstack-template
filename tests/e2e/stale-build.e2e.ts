@@ -1,6 +1,6 @@
 import http from 'node:http';
 
-import { type Browser, test } from '@e2e-dev/web';
+import type { Browser } from '@e2e-dev/web';
 /**
  * A visitor holds a page from before a deployment: a hashed file it names is gone, or the server function
  * it calls no longer exists. How that can end badly, and the step that catches it:
@@ -12,6 +12,7 @@ import { type Browser, test } from '@e2e-dev/web';
  */
 import { expect } from 'e2e';
 
+import { test } from './fixtures';
 import { E2E_BASE_URL } from './isolation';
 
 const signInChunk = /\/assets\/sign-in-[\w-]+\.js$/;
