@@ -9,7 +9,8 @@ SKIP_PATHS='(\.md$|^docs/|^\.claude/|^\.cursor/|^\.vscode/|^\.github/|^LICENSE$)
 # A push touching these paths runs the e2e suite on top of verify.
 E2E_PATHS='^(src/|public/|tests/|drizzle/|scripts/|e2e\.config\.ts$|vite\.config\.ts$|tsconfig\.json$|drizzle\.config\.ts$|components\.json$|package\.json$|bun\.lock$|Dockerfile$|docker-entrypoint\.sh$)'
 
-verify() { make verify; }
+# `serve.sh` builds the same output the e2e suite serves, so a push that runs e2e builds once, there.
+verify() { make verify BUILD="$1"; }
 e2e() { vp run test:e2e:ci; }
 
 remote="$1"
@@ -43,12 +44,13 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
 	echo "pre-push: uncommitted changes present, the gate checks the working tree as it is" >&2
 fi
 
-echo "pre-push: verify" >&2
-verify
-
 if grep -qE "$E2E_PATHS|^<full>$" "$changed"; then
+	echo "pre-push: verify" >&2
+	verify 0
 	echo "pre-push: e2e" >&2
 	e2e
 else
+	echo "pre-push: verify" >&2
+	verify 1
 	echo "pre-push: no change e2e can see, e2e skipped" >&2
 fi
