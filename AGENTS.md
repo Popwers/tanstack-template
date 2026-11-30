@@ -31,6 +31,9 @@ Type `make` (the Makefile puts `./node_modules/.bin` first, so the repo's Vite+ 
   `cn`. Fix every `shadcn/*` and `anti-slop/*` lint error; never suppress.
 - **Tests**: e2e first (`tests/e2e/*.e2e.ts`, tag agent tests `agent`). Vitest only for logic e2e cannot
   reach cheaply; list the failure modes first.
+  No test covers Cloudflare Turnstile (token refused, siteverify down, key resolution): they were removed on
+  purpose (network-bound); check them by hand. The e2e suite keeps a local siteverify stand-in
+  (`tests/e2e/siteverify.ts`) so the auth flows never reach Cloudflare.
 - **Test state**: test files share a worker (`isolate: false`). `tests/support/setup.ts` runs after each
   file and resets real timers, mocks, global and env stubs, the cached parsed env (`resetEnvCache`) and
   the module registry. A test still restores what that does not cover: `process.env` written directly

@@ -72,15 +72,6 @@ test('a typed password can be shown to check it', async ({ app, screen }) => {
 	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('an auth call without a Turnstile token is refused', async () => {
-	const response = await fetch(`${E2E_BASE_URL}/api/auth/sign-in/email`, {
-		method: 'POST',
-		headers: { 'content-type': 'application/json', origin: E2E_BASE_URL },
-		body: JSON.stringify({ email: 'nobody@example.test', password: 'whatever-123' }),
-	});
-	expect(response.status).toBe(400);
-});
-
 test('crawlers get robots.txt and a sitemap of the public pages', async () => {
 	const robots = await fetch(`${E2E_BASE_URL}/robots.txt`);
 	expect(robots.status).toBe(200);

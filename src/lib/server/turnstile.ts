@@ -29,7 +29,7 @@ export function turnstileKeys(): TurnstileKeys {
 
 /**
  * Siteverify endpoint the captcha plugin calls: Cloudflare's own, unless the e2e suite points it at its
- * stand-in to simulate an outage or a rejected token.
+ * local stand-in, so no test calls Cloudflare.
  * @returns The override URL, or `undefined` for Cloudflare's endpoint.
  * @throws Error when production sets `TURNSTILE_SITEVERIFY_URL`: tokens would be checked by another host.
  */
