@@ -19,10 +19,7 @@ import {
 export default {
 	targets: [
 		{
-			engine: web({
-				locale: 'fr-FR',
-				initScripts: [{ path: 'tests/e2e/page-errors.js' }],
-			}),
+			engine: web({ locale: 'fr-FR' }),
 			app: {
 				url: E2E_BASE_URL,
 				readyUrl: `${E2E_BASE_URL}/api/health`,
