@@ -9,12 +9,13 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 server=""
 siteverify=""
 cleanup() {
-	bash tests/e2e/db.sh down
+	# Servers first: under `set -e` a failing `db.sh down` ends the trap, and the server ignores SIGTERM.
 	for pid in "$server" "$siteverify"; do
 		if [ -n "$pid" ]; then
 			kill -KILL "$pid" 2>/dev/null || true
 		fi
 	done
+	bash tests/e2e/db.sh down || true
 }
 trap cleanup EXIT
 trap 'exit 143' TERM
