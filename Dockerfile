@@ -5,7 +5,7 @@
 #   runner → popwers/mini-bun, no node_modules outside .output: everything else is bundled.
 # The entrypoint migrates the database, then starts the server.
 
-ARG BUN_VERSION=1.4.4
+ARG BUN_VERSION=1.4.5
 
 FROM oven/bun:${BUN_VERSION}-alpine AS deps
 WORKDIR /app
