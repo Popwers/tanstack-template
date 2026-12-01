@@ -60,13 +60,16 @@ src/
   lib/chunk-reload.ts     one reload when a hashed file or a server function of an older build is asked for
   lib/auth.ts             Better Auth server config (Resend e-mails, Turnstile captcha)
   lib/db/                 Drizzle schema + postgres-js client
-  lib/server/env.ts       the only process.env reader (zod-validated)
+  lib/server/env.ts       runtime process.env reader (zod-validated); build and Sentry bootstrap read their own
+  lib/retention.ts        every retention period
   lib/server/storage.ts   R2 when CF_* are set, else STORAGE_DIR on disk
   lib/server/email.ts     Resend → Mailpit → storage/_outbox
+  server/plugins/         purge-edge-cache, shutdown
+  server/tasks/           purge:retention (Nitro scheduled task, 02:30 UTC)
   content/legal/          SITE, PUBLISHER (SAS MYSTUDIO.DIGITAL), HOSTING (Hetzner), legal texts
 scripts/migrate.ts        migrations, bundled and run by docker-entrypoint.sh at every boot
 backup/                   second Coolify app: pg_dump + uploads → R2 backups bucket
-tests/                    *.test.ts (Vitest), e2e/*.e2e.ts (e2e)
+tests/                    *.test.ts (Vitest), support/ (Vitest setup), e2e/*.e2e.ts (e2e)
 tools/oxlint/anti-slop/   vendored lint plugin
 ```
 
