@@ -12,7 +12,9 @@ Type `make` (the Makefile puts `./node_modules/.bin` first, so the repo's Vite+ 
 ## Rules
 
 - **Env**: read `process.env` only in `src/lib/server/env.ts` (zod). Add a variable there, in
-  `.env.example` and in the DEPLOY.md table, with the same name.
+  `.env.example` and in the DEPLOY.md table, with the same name. Build-time variables (`vite.config.ts`,
+  the Dockerfile `ARG`s) and the Sentry bootstrap (`src/instrument.server.ts`) are the exceptions: they
+  read `process.env` themselves.
 - **Database**: Postgres only (postgres-js). Schema in `src/lib/db/schema.ts`; every change ships with a
   migration from `make db-generate NAME=<slug>`. Never `drizzle-kit push` against a shared database.
 - **Auth**: Better Auth in `src/lib/auth.ts`; never import it from browser code (use
