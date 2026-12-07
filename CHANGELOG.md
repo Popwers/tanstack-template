@@ -1,3 +1,10 @@
+## [1.3.7](https://github.com/Popwers/tanstack-template/compare/v1.3.6...v1.3.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* **backup:** replace aws-cli with pinned static rclone and retry R2 calls ([dd169c9](https://github.com/Popwers/tanstack-template/commit/dd169c9535aa07b2821e91c2af91eaf13cf695a3))
+
 ## [1.3.6](https://github.com/Popwers/tanstack-template/compare/v1.3.5...v1.3.6) (2026-11-30)
 
 
