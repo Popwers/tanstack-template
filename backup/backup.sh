@@ -128,15 +128,35 @@ UPLOADS_KEY="${PREFIX}uploads-${TS}.tar.gz"
 DB_FILE="/tmp/${DB_KEY}"
 UPLOADS_FILE="/tmp/${UPLOADS_KEY}"
 
-# Runs one aws command against R2. Credentials are scoped to a subshell so they never
+# Runs one rclone command against R2. Credentials are scoped to a subshell so they never
 # linger in this script's environment.
 r2() {
 	(
-		export AWS_ACCESS_KEY_ID="$CF_ACCESS_KEY_ID"
-		export AWS_SECRET_ACCESS_KEY="$CF_ACCESS_SECRET"
-		export AWS_DEFAULT_REGION=auto
-		aws "$@" --endpoint-url "$CF_ENDPOINT"
+		export RCLONE_CONFIG=/dev/null
+		export RCLONE_CONFIG_R2_TYPE=s3
+		export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
+		export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$CF_ACCESS_KEY_ID"
+		export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$CF_ACCESS_SECRET"
+		export RCLONE_CONFIG_R2_ENDPOINT="$CF_ENDPOINT"
+		export RCLONE_CONFIG_R2_REGION=auto
+		export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+		rclone "$@" --retries 1 --low-level-retries 10 --contimeout 30s --timeout 5m
 	)
+}
+
+# Retries transient R2 failures with exponential backoff (15s, 60s by default).
+retry() {
+	local attempts="${R2_ATTEMPTS:-3}" delay="${R2_RETRY_DELAY:-15}" attempt=1 code=0
+	while :; do
+		code=0
+		"$@" || code=$?
+		if [ "$code" -eq 0 ]; then return 0; fi
+		if [ "$attempt" -ge "$attempts" ]; then return "$code"; fi
+		echo "[backup] $1 $2 failed (exit $code), attempt $attempt/$attempts, retrying in ${delay}s" >&2
+		sleep "$delay"
+		attempt=$((attempt + 1))
+		delay=$((delay * 4))
+	done
 }
 
 # Publishes one file under the given key: R2 upload, or a plain copy in local test mode.
@@ -148,9 +168,7 @@ publish() {
 		echo "[backup] copied ${LOCAL_DIR}/${key}"
 		return 0
 	fi
-	# `--checksum-algorithm CRC32` avoids an aws-cli v2 regression that sends
-	# x-amz-sdk-checksum-algorithm, which R2 rejects.
-	r2 s3 cp "$file" "s3://${CF_BUCKET}/${key}" --checksum-algorithm CRC32 --no-progress || return 1
+	retry r2 copyto "$file" "r2:${CF_BUCKET}/${key}" || return 1
 	echo "[backup] uploaded s3://${CF_BUCKET}/${key}"
 }
 
@@ -189,11 +207,10 @@ backup_uploads() {
 		source="s3://${UPLOADS_BUCKET}/"
 		SYNC_DIR=$(mktemp -d) || return 1
 		dir="$SYNC_DIR"
-		# --only-show-errors hides the warnings behind aws's exit 2 (a file skipped), so keep the code.
 		local code=0
-		r2 s3 sync "$source" "$dir" --only-show-errors || code=$?
+		retry r2 sync "r2:${UPLOADS_BUCKET}" "$dir" --use-server-modtime || code=$?
 		if [ "$code" -ne 0 ]; then
-			echo "[backup] uploads sync from $source failed (aws exit $code)" >&2
+			echo "[backup] uploads sync from $source failed (rclone exit $code)" >&2
 			return 1
 		fi
 	elif [ ! -d "$dir" ]; then

@@ -5,15 +5,28 @@
 FROM postgres:18-alpine
 
 # Tooling:
-# - aws-cli (S3-compatible, talks to R2 through --endpoint-url)
+# - rclone (official static binary, talks to R2 over S3 without Python)
 # - supercronic: cron runner that logs to stdout (Docker friendly)
 # - bash, tar, gzip (tar and gzip come with busybox)
 # - curl + jq: the failure alert email (Resend API)
-# supercronic binaries are pinned by SHA256 (checked against the official SHA1 of the
-# v0.2.33 release): a tampered asset fails the build.
+# Binaries are pinned by SHA256: a tampered asset fails the build.
+# Never name an ENV/ARG `RCLONE_*`: rclone parses any `RCLONE_*` env var as a CLI flag.
+ENV R2_CLIENT_VERSION=v1.76.0
+ENV R2_CLIENT_ARM64_SHA256=ee169016675e23a69d77240565133ff7dbc9b33d16fa8f7053d4af39f1eaeb78
+ENV R2_CLIENT_AMD64_SHA256=b00f00b3266c3764413afe599d3ec316f6f43b3e0ea8a0bc1d186d2133e46df7
 ENV SUPERCRONIC_ARM64_SHA256=f1f8585c66de020fef494dd636058f99949d108f569fef00016a1c8b9eb145b3
 ENV SUPERCRONIC_AMD64_SHA256=feefa310da569c81b99e1027b86b27b51e6ee9ab647747b49099645120cfc671
-RUN apk add --no-cache aws-cli bash curl ca-certificates jq tzdata \
+RUN apk add --no-cache bash curl ca-certificates jq tzdata \
+ && case "$(uname -m)" in \
+      aarch64|arm64) arch=arm64; sum="$R2_CLIENT_ARM64_SHA256" ;; \
+      x86_64|amd64)  arch=amd64; sum="$R2_CLIENT_AMD64_SHA256" ;; \
+      *) echo "unsupported architecture: $(uname -m)" >&2; exit 1 ;; \
+    esac \
+ && curl -fsSL -o /tmp/rclone.zip \
+      "https://github.com/rclone/rclone/releases/download/${R2_CLIENT_VERSION}/rclone-${R2_CLIENT_VERSION}-linux-${arch}.zip" \
+ && echo "${sum}  /tmp/rclone.zip" | sha256sum -c - \
+ && unzip -j /tmp/rclone.zip "rclone-${R2_CLIENT_VERSION}-linux-${arch}/rclone" -d /usr/local/bin \
+ && chmod +x /usr/local/bin/rclone && rm /tmp/rclone.zip && rclone version \
  && curl -fsSL -o /usr/local/bin/supercronic \
       https://github.com/aptible/supercronic/releases/download/v0.2.33/supercronic-linux-arm64 \
  && echo "${SUPERCRONIC_ARM64_SHA256}  /usr/local/bin/supercronic" | sha256sum -c - \

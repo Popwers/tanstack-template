@@ -71,18 +71,37 @@ fi
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-# Runs one aws command against R2. Credentials are scoped to a subshell so they never
+# Runs one rclone command against R2. Credentials are scoped to a subshell so they never
 # linger in this script's environment.
 r2() {
 	(
-		export AWS_ACCESS_KEY_ID="$CF_ACCESS_KEY_ID"
-		export AWS_SECRET_ACCESS_KEY="$CF_ACCESS_SECRET"
-		export AWS_DEFAULT_REGION=auto
-		aws "$@" --endpoint-url "$CF_ENDPOINT"
+		export RCLONE_CONFIG=/dev/null
+		export RCLONE_CONFIG_R2_TYPE=s3
+		export RCLONE_CONFIG_R2_PROVIDER=Cloudflare
+		export RCLONE_CONFIG_R2_ACCESS_KEY_ID="$CF_ACCESS_KEY_ID"
+		export RCLONE_CONFIG_R2_SECRET_ACCESS_KEY="$CF_ACCESS_SECRET"
+		export RCLONE_CONFIG_R2_ENDPOINT="$CF_ENDPOINT"
+		export RCLONE_CONFIG_R2_REGION=auto
+		export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true
+		rclone "$@" --retries 1 --low-level-retries 10 --contimeout 30s --timeout 5m
 	)
 }
 
-# Copies/downloads one backup file into $WORK_DIR and prints nothing.
+retry() {
+	local attempts="${R2_ATTEMPTS:-3}" delay="${R2_RETRY_DELAY:-15}" attempt=1 code=0
+	while :; do
+		code=0
+		"$@" || code=$?
+		if [ "$code" -eq 0 ]; then return 0; fi
+		if [ "$attempt" -ge "$attempts" ]; then return "$code"; fi
+		echo "[restore] $1 $2 failed (exit $code), attempt $attempt/$attempts, retrying in ${delay}s" >&2
+		sleep "$delay"
+		attempt=$((attempt + 1))
+		delay=$((delay * 4))
+	done
+}
+
+# Copies/downloads one backup file into $WORK_DIR and verifies it is non-empty.
 fetch() {
 	local key="$1"
 	if [ -n "$LOCAL_DIR" ]; then
@@ -90,8 +109,9 @@ fetch() {
 		cp "${LOCAL_DIR}/${key}" "${WORK_DIR}/${key}"
 		return 0
 	fi
-	r2 s3 cp "s3://${CF_BUCKET}/${key}" "${WORK_DIR}/${key}" --no-progress \
+	retry r2 copyto "r2:${CF_BUCKET}/${key}" "${WORK_DIR}/${key}" \
 		|| fail "download failed: ${key}"
+	[ -s "${WORK_DIR}/${key}" ] || fail "not found: ${key}"
 }
 
 # --- Database ---
@@ -121,11 +141,10 @@ if [ -n "$UPLOADS_KEY" ]; then
 	else
 		mkdir "${WORK_DIR}/uploads"
 		tar -xzf "${WORK_DIR}/${UPLOADS_KEY}" -C "${WORK_DIR}/uploads"
-		# `cp --recursive`, not `sync`: sync skips an object of the same size whose copy in
-		# the bucket is newer than the archived file, so a same-name file would not always be
-		# overwritten. CRC32: same R2 checksum workaround as backup.sh.
-		r2 s3 cp "${WORK_DIR}/uploads" "s3://${RESTORE_BUCKET}/" --recursive \
-			--checksum-algorithm CRC32 --no-progress \
+		# `--ignore-times`, not default copy: default copy skips an object of the same size whose
+		# copy in the bucket is newer than the archived file, so a same-name file would not always
+		# be overwritten.
+		retry r2 copy "${WORK_DIR}/uploads" "r2:${RESTORE_BUCKET}" --ignore-times \
 			|| fail "upload to s3://${RESTORE_BUCKET}/ failed"
 		echo "[restore] uploads copied to s3://${RESTORE_BUCKET}/"
 	fi
